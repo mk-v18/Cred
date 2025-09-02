@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../Taker/models/user_model.dart';
 import '../Taker/widgets/user_card.dart';
 
@@ -18,10 +19,39 @@ class _TakerHomePageState extends State<TakerHomePage> {
   double? _filterAmount;
   String? _selectedProperty;
 
+  BannerAd? _bannerAd;
+  bool _isBannerAdReady = false;
+
   @override
   void initState() {
     super.initState();
     loadUserData();
+
+    // Load Banner Ad
+    _bannerAd = BannerAd(
+      adUnitId: 'ca-app-pub-3940256099942544/6300978111', // ✅ Test Ad ID
+      size: AdSize.largeBanner,
+      request: const AdRequest(),
+      listener: BannerAdListener(
+        onAdLoaded: (Ad ad) {
+          setState(() {
+            _isBannerAdReady = true;
+          });
+        },
+        onAdFailedToLoad: (Ad ad, LoadAdError error) {
+          ad.dispose();
+          setState(() {
+            _isBannerAdReady = false;
+          });
+        },
+      ),
+    )..load();
+  }
+
+  @override
+  void dispose() {
+    _bannerAd?.dispose();
+    super.dispose();
   }
 
   Future<void> loadUserData() async {
@@ -108,7 +138,8 @@ class _TakerHomePageState extends State<TakerHomePage> {
                 ),
                 onPressed: () {
                   setState(() {
-                    _filterAmount = double.tryParse(amountController.text.trim());
+                    _filterAmount =
+                        double.tryParse(amountController.text.trim());
                     _selectedProperty = selectedProperty;
                   });
                   Navigator.pop(context);
@@ -185,16 +216,17 @@ class _TakerHomePageState extends State<TakerHomePage> {
 
               const SizedBox(height: 12),
 
-              // Carousel
-              SizedBox(
-                height: screenWidth * 0.45,
-                child: PageView(
-                  controller: PageController(viewportFraction: 0.9),
-                  children: [
-                    _buildCarouselItem("https://i.imgur.com/7xk7W8T.png"),
-                    _buildCarouselItem("https://i.imgur.com/qhZVb4x.png"),
-                  ],
-                ),
+              // ✅ Google Ad Section instead of Carousel
+              _isBannerAdReady
+                  ? Container(
+                alignment: Alignment.center,
+                width: _bannerAd!.size.width.toDouble(),
+                height: _bannerAd!.size.height.toDouble(),
+                child: AdWidget(ad: _bannerAd!),
+              )
+                  : const SizedBox(
+                height: 60,
+                child: Center(child: Text("Loading Ad...")),
               ),
 
               const SizedBox(height: 16),
@@ -231,19 +263,6 @@ class _TakerHomePageState extends State<TakerHomePage> {
               ...filteredUsers.skip(5).map((user) => UserCard(user: user)),
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCarouselItem(String imageUrl) {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        image: DecorationImage(
-          image: NetworkImage(imageUrl),
-          fit: BoxFit.cover,
         ),
       ),
     );

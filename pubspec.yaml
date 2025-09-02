@@ -45,6 +45,7 @@ dependencies:
   permission_handler: ^12.0.1
   sms_autofill: ^2.4.1
   geocoding: ^4.0.0
+  google_mobile_ads: ^6.0.0
 
 
 

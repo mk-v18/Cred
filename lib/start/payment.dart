@@ -37,7 +37,7 @@ class _PaymentPageState extends State<PaymentPage> {
         'email': 'user@example.com'
       },
       'external': {
-        'wallets': ['paytm']
+        'wallets': ['paytm','UPI',]
       }
     };
 
