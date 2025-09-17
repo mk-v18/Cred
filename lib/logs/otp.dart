@@ -226,7 +226,7 @@ class _OtpSignupPageState extends State<OtpSignupPage> {
                     style: TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.bold,
-                        color: Colors.blue),
+                        color: Color(0xFF3B6AFF)),
                   ),
                   const SizedBox(height: 30),
                   Row(
