@@ -40,7 +40,7 @@ class _ProfilePageState extends State<ProfilePage> {
         _nameController.text = data['name'] ?? '';
         _locationController.text = data['location'] ?? '';
         _phoneController.text = data['phone'] ?? '';
-        _imageUrl = data['image'];
+        _imageUrl = data['profileImage'];
       }
     } catch (e) {
       print('Error fetching user data: $e');
@@ -68,9 +68,7 @@ class _ProfilePageState extends State<ProfilePage> {
       LocationPermission permission = await Geolocator.checkPermission();
       if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
         permission = await Geolocator.requestPermission();
-        if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) {
-          return;
-        }
+        if (permission == LocationPermission.denied || permission == LocationPermission.deniedForever) return;
       }
 
       Position position = await Geolocator.getCurrentPosition(desiredAccuracy: LocationAccuracy.high);
@@ -101,12 +99,13 @@ class _ProfilePageState extends State<ProfilePage> {
     await FirebaseFirestore.instance.collection('users').doc(uid).update({
       'name': _nameController.text.trim(),
       'location': _locationController.text.trim(),
-      'image': imageUrl,
+      'profileImage': imageUrl,
     });
 
     setState(() {
       _isChanged = false;
       _imageUrl = imageUrl;
+      _pickedImage = null;
     });
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -138,9 +137,20 @@ class _ProfilePageState extends State<ProfilePage> {
           decoration: InputDecoration(
             suffixIcon: suffixIcon,
             contentPadding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
             filled: true,
             fillColor: Colors.white,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFF3B6AFF), width: 1.5),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFF3B6AFF), width: 1.5),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(12),
+              borderSide: const BorderSide(color: Color(0xFF3B6AFF), width: 1.5),
+            ),
           ),
           onChanged: (_) => setState(() => _isChanged = true),
         ),
@@ -175,7 +185,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       radius: 60,
                       backgroundColor: Colors.grey.shade300,
                       backgroundImage: _pickedImage != null
-                          ? FileImage(_pickedImage!)
+                          ? FileImage(_pickedImage!) as ImageProvider
                           : (_imageUrl != null && _imageUrl!.isNotEmpty
                           ? NetworkImage(_imageUrl!)
                           : null),
@@ -188,7 +198,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       height: 140,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.blue, width: 3),
+                        border: Border.all(color: Color(0xFF3B6AFF), width: 3),
                       ),
                     ),
                   ],
@@ -202,7 +212,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 _locationController,
                 readOnly: true,
                 suffixIcon: IconButton(
-                  icon: const Icon(Icons.my_location, color: Color(0xFF3D73F1)),
+                  icon: const Icon(Icons.my_location, color: Color(0xFF3B6AFF)),
                   onPressed: _getLocation,
                 ),
               ),
@@ -219,7 +229,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   child: ElevatedButton(
                     onPressed: _saveChanges,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF3D73F1),
+                      backgroundColor: const Color(0xFF3B6AFF),
                       padding: const EdgeInsets.symmetric(vertical: 16),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(100),
@@ -227,7 +237,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                     child: const Text(
                       "Save Changes",
-                      style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.w600),
+                      style: TextStyle(color: Colors.white, fontSize: 16),
                     ),
                   ),
                 ),
@@ -237,7 +247,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 child: OutlinedButton(
                   onPressed: _logout,
                   style: OutlinedButton.styleFrom(
-                    side: const BorderSide(color: Color(0xFF3D73F1)),
+                    side: const BorderSide(color: Color(0xFF3B6AFF)),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(100),
                     ),
@@ -245,7 +255,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                   child: const Text(
                     "Logout",
-                    style: TextStyle(color: Color(0xFF3D73F1), fontSize: 16, fontWeight: FontWeight.w600),
+                    style: TextStyle(color: Color(0xFF3B6AFF), fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                 ),
               ),

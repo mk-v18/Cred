@@ -1,15 +1,20 @@
+import 'package:credbro/start/payment_fail.dart';
+import 'package:credbro/start/payment_success.dart';
 import 'package:flutter/material.dart';
 import 'package:razorpay_flutter/razorpay_flutter.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 class PaymentPage extends StatefulWidget {
+  const PaymentPage({super.key});
+
   @override
-  _PaymentPageState createState() => _PaymentPageState();
+  State<PaymentPage> createState() => _PaymentPageState();
 }
 
 class _PaymentPageState extends State<PaymentPage> {
   late Razorpay _razorpay;
+  bool _isProcessing = false;
 
   @override
   void initState() {
@@ -26,51 +31,96 @@ class _PaymentPageState extends State<PaymentPage> {
     super.dispose();
   }
 
-  void openCheckout() async {
+  void _openCheckout() {
+    final user = FirebaseAuth.instance.currentUser;
+
     var options = {
-      'key': 'rzp_test_iUsvSvPsR86ha0', // Replace with your Razorpay key
-      'amount': 9900, // in paise (₹99.00)
-      'name': 'YourAppName',
-      'description': 'Test Payment',
+      'key': 'rzp_test_iUsvSvPsR86ha0', // replace with your Razorpay key
+      'amount': 9900, // ₹99.00 in paise
+      'name': 'CredBro',
+      'description': 'Registration Fee',
       'prefill': {
-        'contact': '9123456789',
-        'email': 'user@example.com'
+        'contact': user?.phoneNumber ?? '9999999999',
+        'email': user?.email ?? 'test@example.com',
       },
       'external': {
-        'wallets': ['paytm','UPI',]
+        'wallets': ['paytm'], // add Paytm wallet
+      },
+      'method': {
+        'upi': true,
+        'card': true,
+        'netbanking': true,
+        'wallet': true,
       }
     };
 
     try {
       _razorpay.open(options);
+      setState(() => _isProcessing = true);
     } catch (e) {
       debugPrint('Error: $e');
+      setState(() => _isProcessing = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text("Error: $e")),
+      );
     }
   }
 
   void _handlePaymentSuccess(PaymentSuccessResponse response) async {
     final user = FirebaseAuth.instance.currentUser;
+
     await FirebaseFirestore.instance.collection('payments').add({
       'userId': user?.uid ?? 'guest',
       'paymentId': response.paymentId,
+      'amount': 99,
       'status': 'success',
       'timestamp': FieldValue.serverTimestamp(),
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text("Payment Successful: ${response.paymentId}")),
+    setState(() => _isProcessing = false);
+
+    // Navigate to success page
+    final now = DateTime.now().toIso8601String();
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PaymentSuccessPage(
+          paymentId: response.paymentId ?? "N/A",
+          time: now,
+        ),
+      ),
     );
   }
 
-  void _handlePaymentError(PaymentFailureResponse response) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text("Payment failed: ${response.message}")),
+  void _handlePaymentError(PaymentFailureResponse response) async {
+    final user = FirebaseAuth.instance.currentUser;
+
+    await FirebaseFirestore.instance.collection('payments').add({
+      'userId': user?.uid ?? 'guest',
+      'code': response.code,
+      'message': response.message,
+      'status': 'failed',
+      'timestamp': FieldValue.serverTimestamp(),
+    });
+
+    setState(() => _isProcessing = false);
+
+    // Navigate to failure page
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PaymentFailedPage(
+          errorCode: response.code.toString(),
+          errorMessage: response.message ?? "Unknown error",
+        ),
+      ),
     );
   }
 
   void _handleExternalWallet(ExternalWalletResponse response) {
+    setState(() => _isProcessing = false);
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text("External wallet: ${response.walletName}")),
+      SnackBar(content: Text("External Wallet: ${response.walletName}")),
     );
   }
 
@@ -84,7 +134,7 @@ class _PaymentPageState extends State<PaymentPage> {
         children: [
           Positioned.fill(
             child: Image.asset(
-              'assets/images/bg.png', // Replace with your background
+              'assets/images/bg.png', // Background
               fit: BoxFit.cover,
             ),
           ),
@@ -108,7 +158,7 @@ class _PaymentPageState extends State<PaymentPage> {
                     width: width * 0.3,
                     height: width * 0.3,
                     decoration: const BoxDecoration(
-                      color: Colors.blue,
+                      color: Color(0xFF3B6AFF),
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
@@ -123,12 +173,10 @@ class _PaymentPageState extends State<PaymentPage> {
                   ),
                   SizedBox(height: height * 0.02),
                   OutlinedButton(
-                    onPressed: () {
-                      // Optional: Explain "Lifetime Access"
-                    },
+                    onPressed: () {},
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: Colors.blue,
-                      side: const BorderSide(color: Colors.blue),
+                      foregroundColor: Color(0xFF3B6AFF),
+                      side: const BorderSide(color: Color(0xFF3B6AFF)),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(30),
                       ),
@@ -147,12 +195,10 @@ class _PaymentPageState extends State<PaymentPage> {
                     child: ListView(
                       shrinkWrap: true,
                       children: [
-                        _buildFeature(width, "Lorem Ipsum is simply"),
-                        _buildFeature(width, "dummy text of the printing"),
-                        _buildFeature(width, "and typesetting industry."),
-                        _buildFeature(width, "Lorem Ipsum is simply"),
-                        _buildFeature(width, "dummy text of the printing"),
-                        _buildFeature(width, "and typesetting industry."),
+                        _buildFeature(width, "Unlimited access to features"),
+                        _buildFeature(width, "Priority customer support"),
+                        _buildFeature(width, "All updates included"),
+                        _buildFeature(width, "One-time payment"),
                       ],
                     ),
                   ),
@@ -160,17 +206,18 @@ class _PaymentPageState extends State<PaymentPage> {
                     width: double.infinity,
                     height: 50,
                     child: ElevatedButton(
-                      onPressed: openCheckout,
+                      onPressed: _isProcessing ? null : _openCheckout,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.blue,
+                        backgroundColor: _isProcessing ? Colors.grey : Color(0xFF3B6AFF),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(30),
                         ),
                       ),
-                      child: const Text(
+                      child: _isProcessing
+                          ? const CircularProgressIndicator(color: Colors.white)
+                          : const Text(
                         "Get Started",
                         style: TextStyle(
-                          fontWeight: FontWeight.bold,
                           fontSize: 16,
                           color: Colors.white,
                         ),
@@ -196,14 +243,14 @@ class _PaymentPageState extends State<PaymentPage> {
             'assets/icons/check.png',
             width: 20,
             height: 20,
-            color: Colors.blue,
+            color: Color(0xFF3B6AFF),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               text,
               style: TextStyle(
-                fontSize: width * 0.05,
+                fontSize: width * 0.045,
                 fontWeight: FontWeight.w400,
                 color: Colors.black,
               ),

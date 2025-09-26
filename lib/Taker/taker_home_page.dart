@@ -1,6 +1,6 @@
-import 'dart:convert';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 import '../Taker/models/user_model.dart';
 import '../Taker/widgets/user_card.dart';
@@ -25,11 +25,12 @@ class _TakerHomePageState extends State<TakerHomePage> {
   @override
   void initState() {
     super.initState();
-    loadUserData();
+    fetchCurrentUserLocation();
+    fetchUsersFromDB();
 
     // Load Banner Ad
     _bannerAd = BannerAd(
-      adUnitId: 'ca-app-pub-3940256099942544/6300978111', // ✅ Test Ad ID
+      adUnitId: 'ca-app-pub-3940256099942544/6300978111', // Test Ad ID
       size: AdSize.largeBanner,
       request: const AdRequest(),
       listener: BannerAdListener(
@@ -54,18 +55,40 @@ class _TakerHomePageState extends State<TakerHomePage> {
     super.dispose();
   }
 
-  Future<void> loadUserData() async {
-    final String response =
-    await rootBundle.loadString('assets/credbro_users.json');
-    final data = jsonDecode(response);
-    final usersJson = data['users'] as List;
+  String? _userLocation;
 
-    allUsers = usersJson
-        .where((u) => u['roles']['borrower']['enabled'] == true)
-        .map((u) => UserModel.fromJson(u, role: 'borrower'))
-        .toList();
+  Future<void> fetchCurrentUserLocation() async {
+    try {
+      final userId = FirebaseAuth.instance.currentUser?.uid;
+      if (userId == null) return; // Not logged in
+      final doc = await FirebaseFirestore.instance.collection('users').doc(userId).get();
+      if (doc.exists) {
+        setState(() {
+          _userLocation = doc.data()?['location'] ?? 'Unknown';
+        });
+      }
+    } catch (e) {
+      print("Error fetching location: $e");
+    }
+  }
 
-    applyFilter();
+
+
+  Future<void> fetchUsersFromDB() async {
+    try {
+      final snapshot = await FirebaseFirestore.instance
+          .collection('users')
+          .where('category', isEqualTo: 'Giver') // Only Givers
+          .get();
+
+      allUsers = snapshot.docs.map((doc) {
+        return UserModel.fromJson(doc.data(), role: 'giver');
+      }).toList();
+
+      applyFilter();
+    } catch (e) {
+      print("Error fetching users: $e");
+    }
   }
 
   void applyFilter() {
@@ -159,39 +182,34 @@ class _TakerHomePageState extends State<TakerHomePage> {
 
   @override
   Widget build(BuildContext context) {
-    double screenWidth = MediaQuery.of(context).size.width;
-
     return Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
           child: Column(
             children: [
+              const SizedBox(height: 15),
               // Top Section
               Padding(
-                padding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text("LOGO",
+                    const Text("CredBro",
                         style: TextStyle(
                             fontSize: 22, fontWeight: FontWeight.bold)),
                     Row(
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 4),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                           decoration: BoxDecoration(
                             border: Border.all(color: Colors.indigo),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: const Row(
                             children: [
-                              Icon(Icons.check_circle,
-                                  color: Colors.blue, size: 16),
+                              Icon(Icons.check_circle, color: Colors.blue, size: 16),
                               SizedBox(width: 4),
-                              Text("Taker",
-                                  style: TextStyle(color: Colors.blue)),
+                              Text("Taker", style: TextStyle(color: Colors.blue)),
                             ],
                           ),
                         ),
@@ -202,21 +220,23 @@ class _TakerHomePageState extends State<TakerHomePage> {
                   ],
                 ),
               ),
-
-              const Padding(
-                padding: EdgeInsets.only(left: 16),
+              // Search Bar
+              Padding(
+                padding: const EdgeInsets.only(left: 16),
                 child: Row(
                   children: [
-                    Icon(Icons.location_on, color: Colors.grey),
-                    SizedBox(width: 4),
-                    Text("Hyderabad", style: TextStyle(color: Colors.grey)),
+                    const Icon(Icons.location_on, color: Colors.grey),
+                    const SizedBox(width: 4),
+                    Text(
+                      _userLocation ?? 'Loading...',
+                      style: const TextStyle(color: Colors.grey),
+                    ),
                   ],
                 ),
               ),
-
               const SizedBox(height: 12),
 
-              // ✅ Google Ad Section instead of Carousel
+              // Banner Ad
               _isBannerAdReady
                   ? Container(
                 alignment: Alignment.center,
@@ -228,7 +248,6 @@ class _TakerHomePageState extends State<TakerHomePage> {
                 height: 60,
                 child: Center(child: Text("Loading Ad...")),
               ),
-
               const SizedBox(height: 16),
 
               // Filter Row
@@ -238,8 +257,7 @@ class _TakerHomePageState extends State<TakerHomePage> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     const Text("Filter",
-                        style: TextStyle(
-                            fontSize: 18, fontWeight: FontWeight.w500)),
+                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500)),
                     GestureDetector(
                       onTap: _openFilterSheet,
                       child: const Icon(Icons.tune),
@@ -247,19 +265,15 @@ class _TakerHomePageState extends State<TakerHomePage> {
                   ],
                 ),
               ),
-
               const SizedBox(height: 12),
 
               // Filtered Users
               ...filteredUsers.take(5).map((user) => UserCard(user: user)),
-
               const Padding(
                 padding: EdgeInsets.only(left: 16, top: 24, bottom: 8),
                 child: Text("Other Matches",
-                    style:
-                    TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
               ),
-
               ...filteredUsers.skip(5).map((user) => UserCard(user: user)),
             ],
           ),

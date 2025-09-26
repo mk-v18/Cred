@@ -1,3 +1,4 @@
+import 'package:credbro/Giver/giver_bottom_navigation.dart';
 import 'package:credbro/Taker/taker_bottom_navigation.dart';
 import 'package:credbro/start/category_selection.dart';
 import 'package:credbro/start/loan_details.dart';
@@ -18,11 +19,11 @@ class Wrapper extends StatelessWidget {
       if (doc.exists) {
         final data = doc.data();
         if (data == null || data['category'] == null) {
-          return const Category(); // No category selected
-        } else if (data['category'] == 'Giver' && data['amount'] == null) {
+          return const CategorySelectionPage(); // No category selected
+        } else if (data['category'] == 'Giver' && (data['loanDetails'] == null || data['loanDetails']['amount'] == null)) {
           return const LoanDetails(); // Giver has not selected amount
         } else {
-          return const TakerBottomNavigation(); // All set
+          return const GiverBottomNavigation(); // All set
         }
       } else {
         return const PersonalDetailsPage(); // User doc doesn't exist

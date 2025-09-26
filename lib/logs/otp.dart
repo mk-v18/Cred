@@ -3,8 +3,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:credbro/start/personal_details.dart';
 import 'package:credbro/Taker/taker_home_page.dart';
+import '../start/category_selection.dart';
 
 class OtpSignupPage extends StatefulWidget {
   const OtpSignupPage({super.key});
@@ -130,7 +130,7 @@ class _OtpSignupPageState extends State<OtpSignupPage> {
       } else {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (_) => const PersonalDetailsPage()),
+          MaterialPageRoute(builder: (_) => const CategorySelectionPage()),
         );
       }
     } catch (e) {
@@ -224,7 +224,7 @@ class _OtpSignupPageState extends State<OtpSignupPage> {
                   const Text(
                     "Enter OTP",
                     style: TextStyle(
-                        fontSize: 26,
+                        fontSize: 28,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFF3B6AFF)),
                   ),
@@ -238,7 +238,7 @@ class _OtpSignupPageState extends State<OtpSignupPage> {
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
                           border: Border.all(
-                              color: Color(0xFF3B6AFF), width: 2.5),
+                              color: Color(0xFF3B6AFF), width: 1.4),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: TextField(

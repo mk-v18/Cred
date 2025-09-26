@@ -1,5 +1,4 @@
 import 'dart:io';
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:credbro/start/category_selection.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -109,7 +108,7 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage> {
 
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => const Category()),
+        MaterialPageRoute(builder: (_) => const CategorySelectionPage()),
       );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -132,10 +131,10 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              const SizedBox(height: 30),
+              const SizedBox(height: 70),
               const Text(
                 "Personal Details",
-                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 8),
               const Text(
@@ -150,7 +149,7 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage> {
                   backgroundColor: Colors.grey.shade200,
                   backgroundImage: _imageFile != null ? FileImage(_imageFile!) : null,
                   child: _imageFile == null
-                      ? const Icon(Icons.camera_alt_outlined, size: 30, color: Colors.blue)
+                      ? const Icon(Icons.camera_alt_outlined, size: 30, color: Color(0xFF3B6AFF))
                       : null,
                 ),
               ),
@@ -168,11 +167,14 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage> {
                     hintText: "Enter name",
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: Colors.blue.shade200),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFF3B6AFF), width: 1.5),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: Colors.blue, width: 1.5),
+                      borderSide: const BorderSide(color: Color(0xFF3B6AFF), width: 1.5),
                     ),
                   ),
                 ),
@@ -191,16 +193,19 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage> {
                   decoration: InputDecoration(
                     hintText: "choose location",
                     suffixIcon: IconButton(
-                      icon: const Icon(Icons.my_location),
+                      icon: const Icon(Icons.my_location, color: Color(0xFF3B6AFF)),
                       onPressed: _getLocation,
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: Colors.blue.shade200),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: const BorderSide(color: Color(0xFF3B6AFF), width: 1.5),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: Colors.blue, width: 1.5),
+                      borderSide: const BorderSide(color: Color(0xFF3B6AFF), width: 1.5),
                     ),
                   ),
                 ),
@@ -214,12 +219,12 @@ class _PersonalDetailsPageState extends State<PersonalDetailsPage> {
                 child: ElevatedButton(
                   onPressed: _submitDetails,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.blue,
+                    backgroundColor: Color(0xFF3B6AFF),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(25),
                     ),
                   ),
-                  child: const Text("Save", style: TextStyle(fontWeight: FontWeight.bold,color: Colors.white)),
+                  child: const Text("Save", style: TextStyle(color: Colors.white)),
                 ),
               ),
               const SizedBox(height: 20),

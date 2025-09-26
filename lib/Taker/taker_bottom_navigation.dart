@@ -37,7 +37,7 @@ class _TakerBottomNavigationState extends State<TakerBottomNavigation> {
       body: _pages[_selectedIndex],
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          color: const Color(0xFF3D73F1),
+          color: const Color(0xFF3B6AFF),
           borderRadius: const BorderRadius.only(
             topLeft: Radius.circular(30),
             topRight: Radius.circular(30),
